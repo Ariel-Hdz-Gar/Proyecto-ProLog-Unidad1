@@ -10,21 +10,29 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <link rel="stylesheet" href="style.css">
+  <style>
+    [data-permiso]:disabled { opacity: 0.4; cursor: not-allowed; }
+  </style>
 </head>
 <body>
 
-<header class="topbar">
+<header class="topbar" style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
   <span class="brand">🐾 Perritos de la Calle</span>
+  <label style="margin-left:auto; font-size:0.9rem; display:flex; align-items:center; gap:6px;">
+    Entrar como:
+    <select id="select-usuario" style="width:auto; padding:6px 10px; font-size:0.9rem;"></select>
+  </label>
 </header>
 
 <nav class="tabs" id="tabs">
-  <button class="tab-btn active" data-view="vista-registro">Registrar</button>
-  <button class="tab-btn" data-view="vista-mapa">Mapa</button>
-  <button class="tab-btn" data-view="vista-lista">Lista</button>
-  <button class="tab-btn" data-view="vista-estadisticas">Estadísticas</button>
+  <button class="tab-btn active" data-view="vista-registro" data-permiso="registrar">Registrar</button>
+  <button class="tab-btn" data-view="vista-mapa" data-permiso="ver">Mapa</button>
+  <button class="tab-btn" data-view="vista-lista" data-permiso="ver">Lista</button>
+  <button class="tab-btn" data-view="vista-estadisticas" data-permiso="ver">Estadísticas</button>
   <!-- NUEVO BOTÓN: Dashboard de Perdidos -->
-  <button class="tab-btn" data-view="vista-perdidos">Perdidos de Vista</button>
+  <button class="tab-btn" data-view="vista-perdidos" data-permiso="ver">Perdidos de Vista</button>
 </nav>
+<p id="rbac-resumen" class="hint" style="text-align:center; margin:8px 0;"></p>
 
 <main>
 
@@ -82,7 +90,7 @@
         <span class="error" id="err-ubicacion"></span>
       </div>
 
-      <button type="submit" id="btn-enviar" class="btn-primary">Guardar registro</button>
+      <button type="submit" id="btn-enviar" class="btn-primary" data-permiso="registrar">Guardar registro</button>
     </form>
   </section>
 
@@ -150,6 +158,10 @@
     <p><strong>Raza:</strong> <span id="detalle-raza"></span></p>
     <p><strong>Colores:</strong> <span id="detalle-colores"></span></p>
     <p><strong>Registrado:</strong> <span id="detalle-fecha"></span></p>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button type="button" class="btn-secondary" data-permiso="editar" onclick="alert('Modo edición habilitado')">Corregir</button>
+      <button type="button" class="btn-secondary" data-permiso="borrar" onclick="alert('Registro eliminado')">Borrar</button>
+    </div>
   </div>
 </div>
 
@@ -164,6 +176,6 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=8"></script> <!-- Le subí la versión a v=8 para limpiar caché al probar -->
+<script src="app.js?v=9"></script>
 </body>
 </html>

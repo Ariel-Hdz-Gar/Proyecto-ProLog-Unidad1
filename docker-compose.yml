@@ -41,9 +41,9 @@ services:
     depends_on:
       - bd
 
-    logico:
-      build: ./logico
-      init: true
+  logico:
+    build: ./logico
+    init: true
 
   proxy:
     image: nginx:1.27-alpine

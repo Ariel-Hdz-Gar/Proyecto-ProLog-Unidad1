@@ -596,7 +596,63 @@ function limpiarErrores() {
 }
 
 // ============================================================
+// RBAC (Integración 1: consulta directa a Prolog vía /rbac/)
+// ============================================================
+async function iniciarRbac() {
+  const selector = document.getElementById("select-usuario");
+  const resumen = document.getElementById("rbac-resumen");
+  if (!selector) return;
+
+  try {
+    const resp = await fetch("/rbac/usuarios");
+    if (!resp.ok) throw new Error("No se pudieron cargar los usuarios de RBAC");
+    const usuarios = await resp.json();
+
+    selector.innerHTML = usuarios
+      .map(u => `<option value="${u.usuario}">${u.usuario} (${u.rol})</option>`)
+      .join("");
+
+    selector.addEventListener("change", actualizarPermisosUI);
+    await actualizarPermisosUI();
+  } catch (err) {
+    console.error("Error al iniciar RBAC:", err);
+    if (resumen) resumen.textContent = "No se pudo conectar con el servicio de permisos (/rbac/).";
+  }
+}
+
+async function actualizarPermisosUI() {
+  const selector = document.getElementById("select-usuario");
+  const resumen = document.getElementById("rbac-resumen");
+  if (!selector || !selector.value) return;
+
+  try {
+    const url = `/rbac/permisos?usuario=${encodeURIComponent(selector.value)}`;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error("No se pudieron obtener los permisos del usuario");
+    const data = await resp.json();
+    const permisos = Array.isArray(data.permisos) ? data.permisos : [];
+
+    if (resumen) {
+      resumen.textContent = `${data.usuario} puede: ${permisos.join(", ") || "ninguna acción"}`;
+    }
+
+    document.querySelectorAll("[data-permiso]").forEach(el => {
+      el.disabled = !permisos.includes(el.dataset.permiso);
+    });
+
+    const vistaRegistro = document.getElementById("vista-registro");
+    if (vistaRegistro && vistaRegistro.classList.contains("active") && !permisos.includes("registrar")) {
+      cambiarVista("vista-lista");
+    }
+  } catch (err) {
+    console.error("Error al actualizar permisos RBAC:", err);
+    if (resumen) resumen.textContent = "Error al consultar permisos en Prolog.";
+  }
+}
+
+// ============================================================
 // INICIO
 // ============================================================
 const catalogosPromise = cargarCatalogos(); 
 iniciarMapaRegistro();
+iniciarRbac();

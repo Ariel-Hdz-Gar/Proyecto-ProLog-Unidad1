@@ -477,3 +477,66 @@ El núcleo puro se ubica estrictamente en `funcional/lib/perritos/estadisticas.e
    Ubicadas en `funcional/test/estadisticas_test.exs`. Prueban casos borde como lista vacía, perros con raza `nil`, empate de frecuencias y $n$ mayor al total de elementos disponibles.
 8. **Documentación `@doc` y Doctests:**
    Cada función pública incluye ejemplos reproducibles con `iex>` validados automáticamente por `ExUnit`.
+
+---
+
+# Proyecto 3 — Perritos de la Calle con Permisos (RBAC en SWI-Prolog)
+
+> **Materia:** Programación Lógica y Funcional  
+> **Profesor:** Daniel Varela  
+> **Unidades 3 y 4:** Paradigma Lógico con SWI-Prolog (RBAC con niveles)
+
+---
+
+## 1. Integración Escogida
+
+Se implementó la **Integración 1 (HTTP directo desde el Frontend)**:
+
+* **Servicio Prolog (`logico`):** corre dentro de Docker Compose en el puerto interno `8000` (`logico/rbac.pl` como núcleo lógico y `logico/web.pl` como cáscara HTTP).
+* **Proxy Nginx (`proxy/nginx.conf`):** expone los endpoints de Prolog bajo la ruta `/rbac/` (`proxy_pass http://logico:8000;`).
+* **Frontend (`Frontend/index.html` y `Frontend/app.js`):** no contiene nombres de roles ni usuarios en JavaScript. Al iniciar consulta `GET /rbac/usuarios` para llenar el selector **"Entrar como:"** y, cada vez que cambia el usuario, consulta `GET /rbac/permisos?usuario=<nombre>` para mostrar el resumen y habilitar/deshabilitar los elementos marcados con `data-permiso="<permiso>"`.
+
+---
+
+## 2. Roles, Herencia y Usuarios de Ejemplo (`logico/rbac.pl`)
+
+Jerarquía de niveles (`hereda(Superior, Inferior)`):
+`visitante` < `usuario` < `moderador` < `admin`
+
+| Usuario | Rol | Permiso directo | Permisos efectivos (incluyendo heredados) | Comportamiento visible en la app |
+| :--- | :--- | :--- | :--- | :--- |
+| `pedro` | `visitante` | `ver` | `ver` | Solo puede ver **Mapa**, **Lista**, **Estadísticas** y **Perdidos de Vista**. Se deshabilitan **Registrar**, **Guardar registro**, **Corregir** y **Borrar** (si estaba en Registro, redirige a Lista). |
+| `luis` | `usuario` | `registrar` | `registrar`, `ver` | Puede ver y registrar perritos (**Registrar** y **Guardar registro** habilitados). **Corregir** y **Borrar** siguen deshabilitados. |
+| `ana` | `moderador` | `editar` | `editar`, `registrar`, `ver` | Además de ver y registrar, en el modal de detalle de un perrito se habilita el botón **Corregir**. **Borrar** sigue deshabilitado. |
+| `dora` | `admin` | `borrar` | `borrar`, `editar`, `registrar`, `ver` | Todos los permisos habilitados, incluyendo **Corregir** y **Borrar** en el modal de detalle. |
+
+---
+
+## 3. Cómo Levantar y Probar
+
+1. **Levantar todos los servicios (incluyendo `logico`):**
+   ```bash
+   docker compose up --build
+   ```
+   *(Si se modifica `logico/rbac.pl`, reconstruir con `docker compose up --build logico`).*
+
+2. **Probar en el navegador:**
+   * Abrir `http://localhost:8081`.
+   * En la barra superior derecha, cambiar el selector **"Entrar como:"** en orden de menor a mayor rol: `pedro (visitante)` → `luis (usuario)` → `ana (moderador)` → `dora (admin)`.
+   * Verificar debajo de las pestañas el texto `<usuario> puede: ...`, la habilitación de la pestaña **Registrar** y, entrando a **Lista** y abriendo cualquier perrito, la habilitación de los botones **Corregir** y **Borrar**.
+
+3. **Probar los endpoints de Prolog vía `curl`:**
+   ```bash
+   curl "http://localhost:8081/rbac/usuarios"
+   curl "http://localhost:8081/rbac/permisos?usuario=ana"
+   curl -i "http://localhost:8081/rbac/puede?usuario=luis&permiso=borrar"
+   ```
+
+4. **Probar el núcleo directamente en `swipl`:**
+   ```prolog
+   ?- consult('logico/rbac.pl').
+   ?- puede(luis, P).
+   ?- puede(ana, P).
+   ?- decision(luis, borrar, D).
+   ?- decision(juan, ver, D).
+   ```
