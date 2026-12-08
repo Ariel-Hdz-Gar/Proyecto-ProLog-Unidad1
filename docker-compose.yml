@@ -41,6 +41,10 @@ services:
     depends_on:
       - bd
 
+    logico:
+      build: ./logico
+      init: true
+
   proxy:
     image: nginx:1.27-alpine
     volumes:
@@ -51,6 +55,7 @@ services:
       - frontend
       - backend
       - funcional
+      - logico
 
   tunel:
     image: cloudflare/cloudflared:latest
